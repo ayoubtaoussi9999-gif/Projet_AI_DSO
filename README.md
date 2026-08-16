@@ -172,3 +172,23 @@ temporaires, data.db n'est pas modifiee.
 | POST | /api/dso/corriger | Enregistre une correction utilisateur |
 | GET | /api/dso/statistiques | Taux d'acceptation, duree moyenne |
 
+
+
+
+
+
+## 🌐 Démonstration en ligne
+
+Les trois composants développés dans le cadre du projet sont accessibles en ligne afin de permettre de tester la solution directement depuis un navigateur, sans installation locale.
+
+| Composant                    | Description                                                                                                                                                                                    | Accès                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **V1 – Approche LLM**        | Première version reposant sur un LLM exécuté localement avec Ollama. L'interface est accessible en ligne, mais le moteur LLM n'est pas disponible sur l'environnement de démonstration Render. | [Accéder à la V1](https://ai-dso-v1.onrender.com/)                       |
+| **V2 – Approche supervisée** | Version basée sur un modèle de Machine Learning supervisé, avec mécanisme de repli sur le catalogue lorsque le moteur LLM n'est pas disponible.                                                | [Accéder à la V2](https://ai-dso-v2.onrender.com/)                       |
+| **Référentiel métier OT**    | Interface de consultation du référentiel reliant les cas métier, sous-cas et ordres de travail (OT).                                                                                           | [Accéder au référentiel OT](https://referentiel-ot.onrender.com/web/ots) |
+
+> **Limitation de la V1 :** la V1 s'appuie sur un modèle de langage exécuté localement via Ollama. L'hébergement de démonstration sur Render ne dispose pas de ce moteur local. L'interface V1 reste donc consultable, mais les fonctionnalités nécessitant le LLM ne sont pas opérationnelles dans cette version hébergée. Le fonctionnement complet de la V1 est présenté dans la démonstration locale du projet.
+
+
+
+
