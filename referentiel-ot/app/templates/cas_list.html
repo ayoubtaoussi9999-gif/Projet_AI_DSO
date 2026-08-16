@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Cas métiers</h1>
+
+{% if request.query_params.get('error') == 'code_existe' %}
+  <p style="color:red;">Ce code de cas existe déjà.</p>
+{% endif %}
+
+<table>
+  <tr>
+    <th>Code</th>
+    <th>Nom</th>
+    <th>Description</th>
+    <th>Nb sous-cas</th>
+    <th>Actions</th>
+  </tr>
+  {% for cas in cas_list %}
+  <tr>
+    <td><strong>{{ cas.code }}</strong></td>
+    <td>{{ cas.nom }}</td>
+    <td>{{ cas.description or '-' }}</td>
+    <td>{{ cas.sous_cas | length }}</td>
+    <td>
+      <a href="/web/cas/{{ cas.id }}">Détail</a>
+      <form class="inline" method="post"
+            action="/web/cas/{{ cas.id }}/delete"
+            onsubmit="return confirm('Supprimer ce cas et tous ses sous-cas ?');">
+        <button type="submit">Supprimer</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Ajouter un cas</h2>
+<form method="post" action="/web/cas/new">
+  <label>Code : <input type="text" name="code" required placeholder="ex: K4"></label>
+  <label>Nom : <input type="text" name="nom" required placeholder="ex: Changement d'antenne"></label>
+  <label>Description : <input type="text" name="description"></label>
+  <button type="submit">Créer</button>
+</form>
+{% endblock %}

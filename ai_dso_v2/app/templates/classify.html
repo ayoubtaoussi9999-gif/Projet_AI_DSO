@@ -1,0 +1,664 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h1>Classification DSO <span class="badge-opt">V2 - modèle supervisé</span></h1>
+
+<!-- Formulaire -->
+<div class="form-card">
+  <div class="form-group">
+    <label for="titre">Titre DSO *</label>
+    <input type="text" id="titre" aria-required="true" placeholder="Ex: AZUR TV HD - Migration satellite vers IP"/>
+  </div>
+  <div class="form-group">
+    <label for="description">Description *</label>
+    <textarea id="description" rows="5" aria-required="true"
+      placeholder="Ex: Changement de captation de AZUR TV HD. Passage satellite SATCOM 19.2°E vers flux IP TDF...">
+    </textarea>
+  </div>
+  <div class="form-group">
+    <label for="commentaire">Commentaire</label>
+    <input type="text" id="commentaire"/>
+  </div>
+  <button type="button" onclick="classify()" aria-controls="result">Analyser la demande</button>
+</div>
+
+<!-- Loading -->
+<div id="loading" style="display:none;" role="status" aria-live="polite">
+  Analyse en cours...
+</div>
+
+<!-- Erreur -->
+<div id="error" style="display:none;" class="error-box" role="alert" aria-live="assertive"></div>
+
+<!-- Résultat -->
+<div id="result" style="display:none;" role="region" aria-live="polite" aria-label="Résultat de l'analyse">
+
+  <!-- Classification -->
+  <div class="section">
+    <h2>Classification
+      <span class="badge-modifie" id="badge-classif-modifie" style="display:none;">Modifié</span>
+    </h2>
+    <div class="result-grid">
+      <div class="result-card">
+        <div class="label">Type DSO</div>
+        <select class="editable-select" id="res-type" aria-label="Type de DSO proposé, modifiable" onchange="onTypeChange()"></select>
+      </div>
+      <div class="result-card">
+        <div class="label">Sous-type (choix manuel)</div>
+        <select class="editable-select" id="res-sous-type" aria-label="Sous-type, à choisir manuellement" onchange="onSousTypeChange()"></select>
+      </div>
+      <div class="result-card">
+        <div class="label">Confiance</div>
+        <div class="value big" id="res-confiance" aria-label="Indice de confiance du modèle"></div>
+        <div class="hint" id="res-niveau-validation"></div>
+      </div>
+      <div class="result-card">
+        <div class="label">Complexité</div>
+        <div class="value big" id="res-complexite" aria-label="Complexité estimée de la demande"></div>
+      </div>
+    </div>
+    
+    <div class="source-box">
+      <span id="res-source-actuelle"></span>
+      <span id="res-source-future"></span>
+    </div>
+  </div>
+
+  <!-- Sous-cas -->
+  <div class="section" id="section-sous-cas" style="display:none;">
+    <h2>Cas référentiel</h2>
+    <div class="sous-cas-box">
+      <span class="badge" id="res-cas-code"></span>
+      <span class="badge" id="res-sc-code"></span>
+      <span id="res-sc-nom"></span>
+    </div>
+  </div>
+
+  <!-- Programmes -->
+  <div class="section">
+    <h2>Programmes détectés</h2>
+    <p class="modal-legend">
+      Tous les Service ID CMS avec au moins 96% de ressemblance sont listés.
+      Retire (x) ceux qui ne conviennent pas, ou ajoute-en un manuellement via la recherche.
+      Corrige le nom puis clique  pour relancer la recherche catalogue.
+    </p>
+    <table id="res-programmes">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Variantes</th>
+          <th>Service ID CMS (≥ 96% de ressemblance)</th>
+          <th>Confiance IA</th>
+          <th>Catalogue</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- OTs -->
+  <div class="section">
+    <h2>OTs à générer
+      <span class="badge" id="res-nb-ots"></span>
+    </h2>
+    <p class="modal-legend">Clique sur un OT pour voir le modèle pré-rempli.</p>
+    <table id="res-ots">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>N° OT</th>
+          <th>Intitulé</th>
+          <th>Équipe</th>
+          <th>Obligatoire</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div id="no-ots" style="display:none;" class="info-box">
+      Aucun OT défini pour ce sous-cas dans le référentiel.
+    </div>
+  </div>
+
+  <!-- Source LLM -->
+  <div class="source-badge" id="res-llm-source"></div>
+
+</div>
+
+<!-- Modal OT -->
+<div class="modal-backdrop" id="modal-ot" style="display:none;" onclick="if(event.target===this) fermerModalOT()">
+  <div class="modal-box">
+    <button type="button" class="modal-close" onclick="fermerModalOT()" aria-label="Fermer la fenêtre">Fermer</button>
+    <div class="modal-meta">
+      <span class="badge" id="modal-ot-numero"></span>
+      <strong id="modal-ot-intitule"></strong>
+    </div>
+    <div class="modal-meta">
+      <span id="modal-ot-equipe" class="badge-opt"></span>
+    </div>
+
+    <p class="modal-legend">
+      <span class="ph-filled">vert</span> = rempli automatiquement à partir des programmes détectés -
+      <span class="ph-missing">distrib-a</span> = à compléter manuellement.
+    </p>
+    <div class="ot-preview" id="modal-ot-preview"></div>
+
+    <label class="ot-edit-label">Texte final (modifiable)</label>
+    <textarea id="ot-edit-textarea"></textarea>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-mini" onclick="copierTexteOT(event)">Copier le texte</button>
+      <button onclick="fermerModalOT()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+let TYPES_DSO = {};
+let dernierResultat = null;
+
+//  Chargement des types au démarrage (pour les selects éditables)
+async function chargerTypes() {
+  try {
+    const resp = await fetch("/api/dso/types");
+    TYPES_DSO = await resp.json();
+  } catch (e) {
+    console.error("Impossible de charger /api/dso/types", e);
+  }
+}
+chargerTypes();
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}
+
+//  Selects Type / Sous-type -------------------------------------
+function remplirSelectType(valeur) {
+  const sel = document.getElementById("res-type");
+  sel.innerHTML = "";
+  Object.keys(TYPES_DSO || {}).sort().forEach(code => {
+    const o = document.createElement("option");
+    o.value = code;
+    o.textContent = code + " - " + (TYPES_DSO[code].nom || code);
+    if (code === valeur) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function remplirSelectSousType(typeDso, valeur) {
+  const sel = document.getElementById("res-sous-type");
+  sel.innerHTML = "";
+  const vide = document.createElement("option");
+  vide.value = "";
+  vide.textContent = "-- choisir un sous-type --";
+  sel.appendChild(vide);
+  const liste = (TYPES_DSO[typeDso] || {}).sous_types || [];
+  liste.forEach(st => {
+    const o = document.createElement("option");
+    o.value = st.code;
+    o.textContent = st.nom;
+    if (st.code === valeur) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function marquerClassifModifiee() {
+  document.getElementById("badge-classif-modifie").style.display = "inline-block";
+}
+
+async function onTypeChange() {
+  marquerClassifModifiee();
+  const typeDso = document.getElementById("res-type").value;
+  remplirSelectSousType(typeDso, null);
+  await rafraichirSousCasEtOts();
+  await tracerCorrection();
+}
+
+async function onSousTypeChange() {
+  marquerClassifModifiee();
+  await rafraichirSousCasEtOts();
+  await tracerCorrection();
+}
+
+async function rafraichirSousCasEtOts() {
+  const typeDso  = document.getElementById("res-type").value;
+  const sousType = document.getElementById("res-sous-type").value;
+
+  try {
+    const resp = await fetch(`/api/dso/sous_cas?type_dso=${encodeURIComponent(typeDso)}&sous_type=${encodeURIComponent(sousType)}`
+    );
+    const d = await resp.json();
+    dernierResultat.sous_cas = d.sous_cas;
+    dernierResultat.ots      = d.ots;
+    dernierResultat.nb_ots   = d.nb_ots;
+    renderSousCas(d.sous_cas);
+    renderOts(d.ots, d.nb_ots);
+  } catch (e) {
+    console.error("Erreur rafraîchissement sous-cas/OTs", e);
+  }
+}
+
+function renderSousCas(sousCas) {
+  if (sousCas) {
+    document.getElementById("res-cas-code").textContent = sousCas.cas_code + " - " + sousCas.cas_nom;
+    document.getElementById("res-sc-code").textContent  = sousCas.code;
+    document.getElementById("res-sc-nom").textContent   = sousCas.nom;
+    document.getElementById("section-sous-cas").style.display = "block";
+  } else {
+    document.getElementById("section-sous-cas").style.display = "none";
+  }
+}
+
+//  Programmes --------------------------------------------------
+function renderProgrammesTable(programmes) {
+  const ptbody = document.querySelector("#res-programmes tbody");
+  ptbody.innerHTML = "";
+
+  if (!programmes || programmes.length === 0) {
+    ptbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align:center; color:#607d8b">
+          Aucun programme détecté
+        </td>
+      </tr>`;
+    return;
+  }
+
+  programmes.forEach((p, idx) => {
+    const services = p.services_suggeres || [];
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>
+        <input type="text" class="editable-input" id="prog-nom-${idx}" value="${escapeHtml(p.nom)}"/>
+      </td>
+      <td>${(p.variantes || []).join(", ") || "-"}</td>
+      <td>
+        <div class="service-list" id="prog-services-${idx}">
+          ${renderServiceChips(idx, services)}
+        </div>
+        <div class="service-add">
+          <input type="text" class="editable-input service-search-input"
+                 id="prog-search-${idx}" placeholder="Rechercher un autre Service ID…"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault(); onServiceSearch(${idx});}"/>
+          <button class="btn-mini" onclick="onServiceSearch(${idx})">+ Ajouter</button>
+        </div>
+        <div class="service-search-results" id="prog-search-results-${idx}"></div>
+      </td>
+      <td>${p.confiance ?? "-"}%</td>
+      <td id="prog-catalogue-${idx}">${badgeCatalogue(p)}</td>
+      <td>
+        <button class="btn-mini" onclick="onProgrammeRecalculer(${idx})" title="Relancer la recherche catalogue">
+
+        </button>
+      </td>
+    `;
+    ptbody.appendChild(tr);
+  });
+}
+
+function classeStatut(statut) {
+  if (statut === "IN_SERVICE" || statut === "IN_MODIFICATION" || statut === "IN_CREATION") return "badge-ok";
+  if (statut === "SUSPENDED" || statut === "STOPPED") return "badge-ko";
+  return "badge-opt"; // ARCHIVED, inconnu...
+}
+
+function champService(label, valeur) {
+  return `<div class="service-field"><dt>${label}</dt><dd>${escapeHtml(valeur || "-")}</dd></div>`;
+}
+
+/** Carte détaillée d'un Service ID CMS : tous les champs utiles, lisibles. */
+function renderServiceCard(s, actionHtml) {
+  return `
+    <div class="service-card">
+      <div class="service-card-header">
+        <span class="service-chip-id">#${escapeHtml(String(s.service_id))}</span>
+        <span class="${classeStatut(s.statut)}">${escapeHtml(s.statut || "?")}</span>
+        <span class="service-chip-sim">${s.similarite ?? "?"}% ressemblance</span>
+        ${actionHtml}
+      </div>
+      <dl class="service-card-body">
+        ${champService("Nom service client", s.nom_service_client || s.nom_service)}
+        ${champService("Origine",            s.origine)}
+        ${champService("Destination",        s.destination)}
+        ${champService("Nom du programme",   s.nom_programme)}
+      </dl>
+    </div>
+  `;
+}
+
+function renderServiceChips(idxProg, services) {
+  if (!services || services.length === 0) {
+    return `<span style="color:var(--gray-400); font-size:0.82rem;">Aucun candidat ≥ 96% - utilise la recherche ci-dessous</span>`;
+  }
+  const cartes = services.map(s => renderServiceCard(
+    s,
+    `<button type="button" class="chip-remove" title="Retirer ce candidat"
+             onclick="onRetirerService(${idxProg}, ${s.service_id})">x</button>`
+  )).join("");
+  return `<div class="service-count">${services.length} candidat(s)</div>${cartes}`;
+}
+
+function badgeCatalogue(p) {
+  if (p.label_g === "NEW_G")      return '<span class="badge-ok"> New G</span>';
+  if (p.label_g === "EXISTING_G") return '<span class="badge-ok"> Existing G</span>';
+  return '<span class="badge-opt"> En attente</span>';
+}
+
+function onRetirerService(idxProg, serviceId) {
+  const p = dernierResultat.programmes[idxProg];
+  p.services_suggeres = (p.services_suggeres || []).filter(s => s.service_id !== serviceId);
+  if (p.service_id === serviceId) {
+    const suivant = p.services_suggeres[0];
+    p.service_id     = suivant ? suivant.service_id  : null;
+    p.nom_service    = suivant ? suivant.nom_service : null;
+    p.statut_service = suivant ? suivant.statut      : null;
+  }
+  document.getElementById(`prog-services-${idxProg}`).innerHTML = renderServiceChips(idxProg, p.services_suggeres);
+}
+
+const dernieresRecherchesServices = {}; // idxProg -> résultats de la dernière recherche
+
+async function onServiceSearch(idxProg) {
+  const q = document.getElementById(`prog-search-${idxProg}`).value.trim();
+  const zoneResultats = document.getElementById(`prog-search-results-${idxProg}`);
+  if (!q) { zoneResultats.innerHTML = ""; return; }
+
+  try {
+    const resp = await fetch(`/api/dso/search_services?q=${encodeURIComponent(q)}`);
+    const resultats = await resp.json();
+    dernieresRecherchesServices[idxProg] = resultats || [];
+
+    if (!resultats || resultats.length === 0) {
+      zoneResultats.innerHTML = `<div class="service-search-empty">Aucun résultat pour "${escapeHtml(q)}"</div>`;
+      return;
+    }
+
+    // Référencé par index (pas de JSON inline dans l'attribut onclick :
+    // un nom de programme avec une apostrophe casserait le HTML).
+    zoneResultats.innerHTML = resultats.map((s, i) => `
+      <div class="service-search-result-item">
+        ${renderServiceCard(
+          s,
+          `<button type="button" class="btn-mini" onclick="onAjouterService(${idxProg}, ${i})">+ Ajouter</button>`
+        )}
+      </div>
+    `).join("");
+  } catch (e) {
+    console.error("Erreur recherche service", e);
+  }
+}
+
+function onAjouterService(idxProg, resultIdx) {
+  const service = dernieresRecherchesServices[idxProg]?.[resultIdx];
+  if (!service) return;
+
+  const p = dernierResultat.programmes[idxProg];
+  p.services_suggeres = p.services_suggeres || [];
+
+  if (!p.services_suggeres.some(s => s.service_id === service.service_id)) {
+    p.services_suggeres.push(service);
+    p.services_suggeres.sort((a, b) => (b.similarite ?? 0) - (a.similarite ?? 0));
+  }
+  if (!p.service_id) {
+    p.service_id     = service.service_id;
+    p.nom_service    = service.nom_service;
+    p.statut_service = service.statut;
+  }
+
+  document.getElementById(`prog-services-${idxProg}`).innerHTML = renderServiceChips(idxProg, p.services_suggeres);
+  document.getElementById(`prog-search-results-${idxProg}`).innerHTML = "";
+  document.getElementById(`prog-search-${idxProg}`).value = "";
+}
+
+async function onProgrammeRecalculer(idx) {
+  const nom = document.getElementById(`prog-nom-${idx}`).value.trim();
+  if (!nom) return;
+
+  try {
+    const resp = await fetch("/api/dso/match_programme", {
+      method : "POST",
+      headers: {"Content-Type": "application/json"},
+      body   : JSON.stringify({nom}),
+    });
+    const p = await resp.json();
+
+    // Garde le nom (corrigé par l'utilisateur) et la confiance d'extraction
+    // LLM d'origine ; ne remplace que les infos catalogue (F1/F3)
+    const ancien = dernierResultat.programmes[idx];
+    dernierResultat.programmes[idx] = {
+      ...p,
+      nom      : nom,
+      variantes: ancien.variantes,
+      confiance: ancien.confiance,
+    };
+    renderProgrammesTable(dernierResultat.programmes);
+  } catch (e) {
+    console.error("Erreur recalcul programme", e);
+  }
+}
+
+//  OTs --------------------------------------------------
+function renderOts(ots, nbOts) {
+  const otbody = document.querySelector("#res-ots tbody");
+  otbody.innerHTML = "";
+  document.getElementById("res-nb-ots").textContent = (nbOts ?? 0) + " OT(s)";
+
+  if (ots && ots.length > 0) {
+    document.getElementById("no-ots").style.display = "none";
+    ots.forEach(link => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${link.ordre}</td>
+        <td><strong>${link.ot.numero_affiche}</strong></td>
+        <td>${link.ot.intitule}</td>
+        <td>${link.ot.equipe_cible || "-"}</td>
+        <td>${link.obligatoire
+          ? '<span class="badge-ok">Oui</span>'
+          : '<span class="badge-opt">Optionnel</span>'}</td>
+      `;
+      tr.addEventListener("click", () => ouvrirModalOT(link));
+      otbody.appendChild(tr);
+    });
+  } else {
+    document.getElementById("no-ots").style.display = "block";
+  }
+}
+
+//  Modal OT : remplissage du template avec les données connues
+function construireContexte(programmes) {
+  const ctx = {};
+  let n = 0;
+
+  (programmes || []).forEach((p, i) => {
+    const nomComplet = [p.nom, ...(p.variantes || [])].filter(Boolean).join(" ");
+    if (i === 0) {
+      ctx["NOM_CHAINE"] = nomComplet;
+      ctx["NOM_FLUX"]   = nomComplet;
+    }
+
+    // Tous les Service ID retenus (pas seulement le premier) alimentent
+    // CMS_ID_1/SVC_1, CMS_ID_2/SVC_2... dans l'ordre, tous programmes confondus.
+    (p.services_suggeres || []).forEach(s => {
+      n += 1;
+      ctx[`CMS_ID_${n}`] = String(s.service_id);
+      ctx[`SVC_${n}`]    = s.nom_service || nomComplet;
+    });
+  });
+  return ctx;
+}
+
+function remplirTemplate(template, ctx) {
+  const regex = /\[([^\[\]]{1,60})\]/g;
+  let html  = "";
+  let texte = "";
+  let dernierIndex = 0;
+  let match;
+
+  while ((match = regex.exec(template)) !== null) {
+    const avant = template.slice(dernierIndex, match.index);
+    html  += escapeHtml(avant);
+    texte += avant;
+
+    const cle    = match[1].trim();
+    const valeur = ctx[cle];
+
+    if (valeur) {
+      html  += `<span class="ph-filled">${escapeHtml(valeur)}</span>`;
+      texte += valeur;
+    } else {
+      html  += `<span class="ph-missing">[${escapeHtml(cle)}]</span>`;
+      texte += `[${cle}]`;
+    }
+    dernierIndex = regex.lastIndex;
+  }
+  html  += escapeHtml(template.slice(dernierIndex));
+  texte += template.slice(dernierIndex);
+
+  return {html, texte};
+}
+
+function ouvrirModalOT(link) {
+  const ot = link.ot;
+  document.getElementById("modal-ot-numero").textContent   = ot.numero_affiche;
+  document.getElementById("modal-ot-intitule").textContent = ot.intitule;
+  document.getElementById("modal-ot-equipe").textContent   = ot.equipe_cible || "Équipe non définie";
+
+  const ctx = construireContexte(dernierResultat ? dernierResultat.programmes : []);
+  const template = ot.contenu_modele || "(Aucun modèle de texte pour cet OT)";
+  const {html, texte} = remplirTemplate(template, ctx);
+
+  document.getElementById("modal-ot-preview").innerHTML = html;
+  document.getElementById("ot-edit-textarea").value = texte;
+
+  const modal = document.getElementById("modal-ot");
+  modal.classList.add("open");
+  modal.style.display = "flex"; // prime sur le style inline display:none par défaut
+}
+
+function fermerModalOT() {
+  const modal = document.getElementById("modal-ot");
+  modal.classList.remove("open");
+  modal.style.display = "none";
+}
+
+async function copierTexteOT(evt) {
+  const texte = document.getElementById("ot-edit-textarea").value;
+  try {
+    await navigator.clipboard.writeText(texte);
+    const btn = evt.target;
+    const original = btn.textContent;
+    btn.textContent = " Copié !";
+    setTimeout(() => { btn.textContent = original; }, 1500);
+  } catch (e) {
+    alert("Impossible de copier automatiquement, sélectionne le texte manuellement.");
+  }
+}
+
+// Identifiant de la prédiction journalisée, utilisé pour tracer les corrections
+let dernierLogId = null;
+
+// Enregistre la correction apportée par l'utilisateur.
+// Sert à mesurer le taux d'acceptation sans correction.
+async function tracerCorrection() {
+  if (!dernierLogId) return;
+  try {
+    await fetch("/api/dso/corriger", {
+      method : "POST",
+      headers: {"Content-Type": "application/json"},
+      body   : JSON.stringify({
+        log_id            : dernierLogId,
+        type_dso_corrige  : document.getElementById("res-type").value,
+        sous_type_choisi  : document.getElementById("res-sous-type").value,
+        cas_corrige       : dernierResultat ? dernierResultat.cas_predit_v2 : null,
+      }),
+    });
+  } catch (e) {
+    console.warn("Correction non tracée :", e);
+  }
+}
+
+// Classification principale
+async function classify() {
+  const titre       = document.getElementById("titre").value.trim();
+  const description = document.getElementById("description").value.trim();
+  const commentaire = document.getElementById("commentaire").value.trim();
+
+  if (!titre || !description) {
+    alert("Titre et Description sont obligatoires.");
+    return;
+  }
+
+  document.getElementById("result").style.display  = "none";
+  document.getElementById("error").style.display   = "none";
+  document.getElementById("loading").style.display = "block";
+  document.getElementById("badge-classif-modifie").style.display = "none";
+
+  try {
+    const resp = await fetch("/api/dso/classifier", {
+      method : "POST",
+      headers: {"Content-Type": "application/json"},
+      body   : JSON.stringify({titre, description, commentaire}),
+    });
+
+    document.getElementById("loading").style.display = "none";
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      document.getElementById("error").textContent =
+        (err.detail || "Erreur inconnue");
+      document.getElementById("error").style.display = "block";
+      return;
+    }
+
+    const d = await resp.json();
+    dernierResultat = d;
+    dernierLogId    = d.log_id || null;
+
+    //  Classification (selects éditables) ------------------
+    if (Object.keys(TYPES_DSO).length === 0) {
+      await chargerTypes();
+    }
+    remplirSelectType(d.type_dso);
+    remplirSelectSousType(d.type_dso, d.sous_type);
+
+    document.getElementById("res-confiance").textContent  = (d.confiance ?? "-") + "%";
+    document.getElementById("res-complexite").textContent = d.complexite || "-";
+
+    // Routage par seuils de confiance : indique le niveau de vérification attendu
+    const zoneNiveau = document.getElementById("res-niveau-validation");
+    zoneNiveau.textContent = d.message_validation || "";
+    zoneNiveau.className = "hint niveau-" + (d.niveau_validation || "").toLowerCase();
+
+    //  Sources (MOD) ---------------------------------------
+    const srcA = d.source_actuelle ? `Source actuelle : ${d.source_actuelle}` : "";
+    const srcF = d.source_future   ? ` -> Source future : ${d.source_future}` : "";
+    document.getElementById("res-source-actuelle").textContent = srcA + srcF;
+
+    //  Sous-cas / Programmes / OTs --------------------------
+    renderSousCas(d.sous_cas);
+    renderProgrammesTable(d.programmes);
+    renderOts(d.ots, d.nb_ots);
+
+    //  Source LLM ------------------------------------------
+    const llmSource = d.source_llm || "ollama";
+    document.getElementById("res-llm-source").textContent =
+      llmSource === "mock"
+        ? "Mode : Règles métier (mock)"
+        : `Mode : ${llmSource} - ⏱ ${d.duree_sec ?? "?"}s`;
+
+    document.getElementById("result").style.display = "block";
+
+  } catch (e) {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("error").textContent =
+      " Erreur réseau : " + e.message;
+    document.getElementById("error").style.display = "block";
+  }
+}
+</script>
+
+{% endblock %}

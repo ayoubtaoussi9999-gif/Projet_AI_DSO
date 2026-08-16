@@ -1,0 +1,98 @@
+EXEMPLES DE DSO POUR TESTER - CAS K1 : CHANGEMENT DE CAPTATION
+
+
+EXEMPLE 1 - Satellite vers Satellite (SAT_TO_SAT)
+----------------------------------------------------------------
+
+TITRE
+Changement de captation AZUR TV HD
+
+DESCRIPTION
+Changement de captation pour AZUR TV HD. Le programme quitte le
+transpondeur SATCOM 12A pour le transpondeur SATCOM 19E. Nouvelle
+frequence a prendre en compte, polarisation verticale. Effet au
+15/09/2026.
+
+Attendu : Changement de captation, confiance ~90 %
+Sous-type a choisir : Satellite -> Satellite (8 ordres de travail)
+
+
+
+EXEMPLE 2 - Satellite vers IP (SAT_TO_IP)
+----------------------------------------------------------------
+
+TITRE
+OCEAN TV UHD bascule satellite vers IP
+
+DESCRIPTION
+Changement de captation pour OCEAN TV UHD : abandon de la reprise
+satellite sur SATCOM 12A au profit d'une liaison IP. Le transpondeur
+actuel sera libere. Effet au 01/10/2026.
+
+Attendu : Changement de captation, confiance ~91 %
+Sous-type a choisir : Satellite -> IP (9 ordres de travail)
+
+
+
+EXEMPLE 3 - Satellite vers GCxN (SAT_TO_GCXN)
+----------------------------------------------------------------
+
+TITRE
+Changement de captation STUDIO 7 HD vers GCxN
+
+DESCRIPTION
+La chaine STUDIO 7 HD change de captation. Reprise du signal depuis le
+reseau GCxN au lieu du transpondeur satellite SATCOM 19E. Merci de
+prevoir la migration pour le 20/09/2026.
+
+Attendu : Changement de captation, confiance ~92 %
+Sous-type a choisir : Satellite -> GCxN (9 ordres de travail)
+
+
+
+EXEMPLE 4 - GCxN vers IP (GCXN_TO_IP)
+----------------------------------------------------------------
+
+TITRE
+MERIDIEN HD migration GCxN vers IP
+
+DESCRIPTION
+Changement de captation de MERIDIEN HD : la source passe du reseau GCxN
+a une liaison IP directe. Modification de la source de reprise du
+signal. Effet au 05/10/2026.
+
+Attendu : Changement de captation, confiance ~94 %
+Sous-type a choisir : GCxN -> IP (9 ordres de travail)
+
+
+
+EXEMPLE 5 - IP vers IP (IP_TO_IP)
+----------------------------------------------------------------
+
+TITRE
+Changement de captation NOVA SPORT HD
+
+DESCRIPTION
+Changement de captation pour NOVA SPORT HD. La liaison IP actuelle est
+remplacee par une nouvelle liaison IP chez un autre fournisseur. Les
+parametres de flux changent. Effet au 10/10/2026.
+
+Attendu : Changement de captation, confiance ~81 %
+Sous-type a choisir : IP -> IP (8 ordres de travail)
+
+
+
+EXEMPLE 6 - Demande portant sur plusieurs chaines
+----------------------------------------------------------------
+
+TITRE
+Changement de captation bouquet
+
+DESCRIPTION
+Changement de captation pour les chaines DOC ATLAS HD, NATURE HD et
+HISTOIRE VIVE HD. Les trois programmes basculent du transpondeur
+SATCOM 12A vers une liaison IP. Effet au 25/09/2026.
+
+Attendu : Changement de captation, confiance ~92 %
+La complexite doit passer a MOYENNE (3 chaines detectees)
+Sous-type a choisir : Satellite -> IP

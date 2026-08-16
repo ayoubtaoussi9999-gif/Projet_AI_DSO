@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI DSO - Globecast</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ css_version }}"/>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+      AI DSO <span>| Globecast</span>
+      </div>
+      <nav>
+        <a href="/web/classify" class="active">
+          Classification
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <p>
+      <span>Globecast</span> - AI DSO Classification
+    </p>
+  </footer>
+
+</body>
+</html>

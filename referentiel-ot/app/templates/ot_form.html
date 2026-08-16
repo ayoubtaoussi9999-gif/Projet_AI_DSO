@@ -1,0 +1,44 @@
+<!-- app/templates/ot_form.html -->
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+
+<form method="post" action="{{ action }}">
+  <div>
+    <label>N° affiché :</label><br>
+    <input type="text" name="numero_affiche" value="{{ ot.numero_affiche if ot else '' }}" required>
+  </div><br>
+  <div>
+    <label>Intitulé :</label><br>
+    <textarea name="intitule" rows="3" cols="80" required>{{ ot.intitule if ot else '' }}</textarea>
+  </div> <br>
+  <div>
+    <label>Équipe cible :</label><br>
+    <input type="text" name="equipe_cible" size="50" value="{{ ot.equipe_cible if ot else '' }}">
+  </div> <br>
+  <div>
+
+  <div>
+    <label>Contenu modèle (texte complet de l'OT / mail) :</label><br> <br>
+    <textarea
+      name="contenu_modele"
+      class="richtext"
+      id="contenu_modele"
+      rows="15"
+      cols="100"
+    >{{ ot.contenu_modele if ot and ot.contenu_modele else '' }}</textarea>
+
+</div>
+
+
+  {% if ot %}
+  <div>
+  </div>
+  {% endif %}
+
+  <div style="margin-top: 10px;">
+    <button type="submit">Enregistrer</button>
+    <a href="/web/ots">Annuler</a>
+  </div>
+</form>
+{% endblock %}

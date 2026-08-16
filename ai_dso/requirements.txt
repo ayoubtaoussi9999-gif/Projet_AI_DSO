@@ -1,0 +1,10 @@
+# AI DSO - V1 (LLM local pilote par prompt)
+fastapi==0.141.1
+uvicorn==0.52.1
+SQLAlchemy==2.0.51
+Jinja2==3.1.6
+pydantic==2.13.4
+openai==2.52.0
+pandas==3.0.2
+openpyxl==3.1.5
+python-multipart==0.0.20

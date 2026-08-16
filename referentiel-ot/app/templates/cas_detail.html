@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ cas.code }} - {{ cas.nom }}</h1>
+<p>{{ cas.description or '' }}</p>
+
+<h2>Sous-cas</h2>
+
+<table>
+  <tr>
+    <th>Code</th>
+    <th>Sous-type</th>
+    <th>Nom</th>
+    <th>Description</th>
+    <th>Nb OTs</th>
+    <th>Actions</th>
+  </tr>
+  {% for sc in cas.sous_cas %}
+  <tr>
+    <td><strong>{{ sc.code }}</strong></td>
+    <td><code>{{ sc.sous_type_code or '-' }}</code></td>
+    <td>{{ sc.nom }}</td>
+    <td>{{ sc.description or '-' }}</td>
+    <td>{{ sc.ots | length }}</td>
+    <td>
+      <a href="/web/sous_cas/{{ sc.id }}">Gérer les OTs</a>
+      <form class="inline" method="post"
+            action="/web/sous_cas/{{ sc.id }}/delete"
+            onsubmit="return confirm('Supprimer ce sous-cas ?');">
+        <button type="submit">Supprimer</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h3>Ajouter un sous-cas</h3>
+<form method="post" action="/web/cas/{{ cas.id }}/add_sous_cas">
+  <label>Code : <input type="text" name="code" required placeholder="ex: K1.3"></label>
+  <label>Sous-type : <input type="text" name="sous_type_code" placeholder="ex: SAT_TO_GCXN"></label>
+  <label>Nom : <input type="text" name="nom" required placeholder="ex: Satellite -> GCXN"></label>
+  <label>Description : <input type="text" name="description"></label>
+  <button type="submit">Ajouter</button>
+</form>
+
+<p><a href="/web/cas"><- Retour aux cas</a></p>
+{% endblock %}

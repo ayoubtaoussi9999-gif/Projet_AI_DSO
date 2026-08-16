@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ sc.code }} - {{ sc.nom }}</h1>
+<p><strong>Sous-type :</strong> <code>{{ sc.sous_type_code or '-' }}</code></p>
+<p>{{ sc.description or '' }}</p>
+
+<h2>OTs de ce sous-cas</h2>
+
+<table>
+  <tr>
+    <th>Ordre</th>
+    <th>N° OT</th>
+    <th>Intitulé</th>
+    <th>Équipe</th>
+    <th>Actions</th>
+  </tr>
+  {% for link in sc.ots %}
+  <tr>
+    <td>{{ link.ordre }}</td>
+    <td>{{ link.ot.numero_affiche }}</td>
+    <td>{{ link.ot.intitule }}</td>
+    <td>{{ link.ot.equipe_cible or '-' }}</td>
+    <td>
+      <form class="inline" method="post"
+            action="/web/sous_cas/{{ sc.id }}/move_ot/{{ link.id }}">
+        <input type="hidden" name="direction" value="up">
+        <button type="submit">^</button>
+      </form>
+      <form class="inline" method="post"
+            action="/web/sous_cas/{{ sc.id }}/move_ot/{{ link.id }}">
+        <input type="hidden" name="direction" value="down">
+        <button type="submit">v</button>
+      </form>
+      <form class="inline" method="post"
+            action="/web/sous_cas/{{ sc.id }}/remove_ot/{{ link.id }}"
+            onsubmit="return confirm('Retirer cet OT ?');">
+        <button type="submit">Retirer</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h3>Ajouter un OT</h3>
+<form method="post" action="/web/sous_cas/{{ sc.id }}/add_ot">
+  <select name="ot_id">
+    {% for ot in all_ots %}
+      <option value="{{ ot.id }}">
+        {{ ot.numero_affiche }} - {{ ot.intitule[:80] }}
+        {% if ot.intitule|length > 80 %}...{% endif %}
+      </option>
+    {% endfor %}
+  </select>
+  <button type="submit">Ajouter</button>
+</form>
+
+<p><a href="/web/cas/{{ sc.cas_id }}"><- Retour au cas {{ sc.cas.code }}</a></p>
+{% endblock %}

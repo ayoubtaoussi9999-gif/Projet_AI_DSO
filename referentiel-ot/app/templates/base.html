@@ -1,0 +1,62 @@
+<!-- app/templates/base.html -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ title if title else "Référentiel OTs & Scénarios" }}</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    nav a { margin-right: 10px; }
+    table { border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ccc; padding: 4px 8px; }
+    th { background: #eee; }
+    form.inline { display: inline; }
+  </style>
+  <!-- jQuery (nécessaire pour Trumbowyg) -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <!-- CSS de Trumbowyg -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/trumbowyg@2.27.3/dist/ui/trumbowyg.min.css">
+
+  <!-- JS de Trumbowyg -->
+  <script src="https://cdn.jsdelivr.net/npm/trumbowyg@2.27.3/dist/trumbowyg.min.js"></script>
+
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (window.jQuery && jQuery.fn.trumbowyg) {
+        $('#contenu_modele').trumbowyg({
+          btns: [
+            ['viewHTML'],
+            ['undo', 'redo'],
+            ['formatting'],
+            ['strong', 'em', 'del'],
+            ['foreColor', 'backColor'],
+            ['superscript', 'subscript'],
+            ['link'],
+            ['insertImage'],
+            ['justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull'],
+            ['unorderedList', 'orderedList'],
+            ['horizontalRule'],
+            ['removeformat'],
+            ['fullscreen']
+          ],
+          autogrow: true
+        });
+      } else {
+        console.error('Trumbowyg ou jQuery non chargés');
+      }
+    });
+  </script>
+
+
+</head>
+<body>
+  <nav>
+    <a href="/web/ots">OTs</a> |
+    <a href="/web/cas">Cas & Sous-cas</a>
+  </nav>
+  <hr>
+  {% block content %}{% endblock %}
+</body>
+</html>

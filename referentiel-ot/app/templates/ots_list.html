@@ -1,0 +1,36 @@
+<!-- app/templates/ots_list.html -->
+{% extends "base.html" %}
+{% block content %}
+<h1>Référentiel des OTs</h1>
+
+<p>
+  <a href="/web/ots/new">+ Créer un nouvel OT</a>
+</p>
+
+<table>
+  <tr>
+    <th>ID</th>
+    <th>N°</th>
+    <th>Intitulé</th>
+    <th>Équipe</th>
+    <th>Type DSO</th>
+    <th>Actions</th>
+  </tr>
+  {% for ot in ots %}
+  <tr>
+    <td>{{ ot.id }}</td>
+    <td>{{ ot.numero_affiche }}</td>
+    <td>{{ ot.intitule }}</td>
+    <td>{{ ot.equipe_cible }}</td>
+    <td>{{ ot.type_dso }}</td>
+    <td>
+        <a href="/web/ots/{{ ot.id }}">Modifier</a>
+        <form class="inline" method="post" action="/web/ots/{{ ot.id }}/delete" onsubmit="return confirm('Supprimer cet OT ?');">
+          <button type="submit">Supprimer</button>
+  </form>
+</td>
+
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}
